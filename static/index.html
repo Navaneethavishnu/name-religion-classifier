@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Name Religion Predictor</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --glass: rgba(255, 255, 255, 0.95);
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--glass);
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        button {
+            width: 100%;
+            padding: 1rem;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.4);
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 8px -1px rgba(99, 102, 241, 0.5);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .result-card {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f3f4f6;
+            border-radius: 1rem;
+            display: none;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .result-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-transform: capitalize;
+        }
+
+        .loader {
+            display: none;
+            width: 24px;
+            height: 24px;
+            border: 3px solid #FFF;
+            border-bottom-color: transparent;
+            border-radius: 50%;
+            animation: rotation 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes rotation {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        button.loading .btn-text {
+            display: none;
+        }
+
+        button.loading .loader {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Name Predictor ✨</h1>
+        <p class="subtitle">Enter a name to predict the religion</p>
+
+        <div class="input-group">
+            <input type="text" id="nameInput" placeholder="Ex: Vishnu, Ahmed, John..." autocomplete="off">
+        </div>
+
+        <div style="margin-bottom: 2rem; background: rgba(255,255,255,0.3); padding: 1rem; border-radius: 1rem;">
+            <div
+                style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; color: var(--text-main); font-weight: 500;">
+                <label for="thresholdInput">Confidence Threshold</label>
+                <span id="thresholdValue">0.5</span>
+            </div>
+            <input type="range" id="thresholdInput" min="0.5" max="0.9" step="0.05" value="0.5"
+                style="width: 100%; cursor: pointer;">
+        </div>
+
+        <button onclick="predict()" id="predictBtn">
+            <span class="btn-text">Predict Religion</span>
+            <span class="loader"></span>
+        </button>
+
+        <div class="result-card" id="resultCard">
+            <div class="result-label">Prediction Result</div>
+            <div class="result-value" id="resultText"></div>
+            <div style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-muted);" id="confidenceText"></div>
+        </div>
+    </div>
+
+    <div class="container" style="max-width: 800px; margin-top: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2>Model Performance 📊</h2>
+            <button onclick="loadMetrics()" id="metricsBtn" style="width: auto; margin: 0;">Load Metrics</button>
+        </div>
+
+        <div class="metrics-grid" id="metricsGrid"
+            style="display: none; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+            <div class="metric-card">
+                <div class="label">Accuracy</div>
+                <div class="value" id="val_acc">-</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">Precision</div>
+                <div class="value" id="val_prec">-</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">Recall</div>
+                <div class="value" id="val_rec">-</div>
+            </div>
+            <div class="metric-card">
+                <div class="label">F1 Score</div>
+                <div class="value" id="val_f1">-</div>
+            </div>
+        </div>
+
+        <div id="cmContainer" style="display: none;">
+            <h3>Confusion Matrix</h3>
+            <div style="overflow-x: auto;">
+                <table id="cmTable"></table>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .metrics-grid {
+            display: grid;
+        }
+
+        .metric-card {
+            background: rgba(255, 255, 255, 0.5);
+            padding: 1.5rem;
+            border-radius: 1rem;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .metric-card .label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-card .value {
+            color: var(--text-main);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        #cmTable {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 1rem;
+            background: white;
+            border-radius: 0.5rem;
+            overflow: hidden;
+        }
+
+        #cmTable th,
+        #cmTable td {
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid #e5e7eb;
+        }
+
+        #cmTable th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        #cmTable td {
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .cm-cell {
+            transition: background-color 0.3s;
+        }
+    </style>
+
+    <script>
+        async function predict() {
+            const nameInput = document.getElementById('nameInput');
+            const resultCard = document.getElementById('resultCard');
+            const resultText = document.getElementById('resultText');
+            const btn = document.getElementById('predictBtn');
+            const threshold = document.getElementById('thresholdInput').value;
+
+            const name = nameInput.value.trim();
+            if (!name) return;
+
+            // UI Loading state
+            btn.classList.add('loading');
+            resultCard.style.display = 'none';
+
+            try {
+                const response = await fetch(`/prediction/name?name=${encodeURIComponent(name)}&threshold=${threshold}`);
+                if (!response.ok) throw new Error('Prediction failed');
+
+                const data = await response.json();
+
+                resultText.textContent = data.predicted_religion;
+                // Add color for unknown
+                if (data.predicted_religion === 'Unknown') {
+                    resultText.style.color = '#ef4444'; // Red
+                } else {
+                    resultText.style.color = 'var(--text-main)';
+                }
+
+                document.getElementById('confidenceText').textContent = `Confidence: ${(data.confidence * 100).toFixed(1)}%`;
+
+                resultCard.style.display = 'block';
+            } catch (error) {
+                console.error(error);
+                alert('Something went wrong! Please try again.');
+            } finally {
+                btn.classList.remove('loading');
+            }
+        }
+
+        async function loadMetrics() {
+            const btn = document.getElementById('metricsBtn');
+            const grid = document.getElementById('metricsGrid');
+            const cmContainer = document.getElementById('cmContainer');
+
+            btn.textContent = "Loading...";
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/metrics');
+                if (!response.ok) throw new Error('Failed to load metrics');
+
+                const data = await response.json();
+
+                // Update Cards
+                document.getElementById('val_acc').textContent = (data.mean_accuracy * 100).toFixed(1) + '%';
+                document.getElementById('val_prec').textContent = (data.mean_precision * 100).toFixed(1) + '%';
+                document.getElementById('val_rec').textContent = (data.mean_recall * 100).toFixed(1) + '%';
+                document.getElementById('val_f1').textContent = (data.mean_f1 * 100).toFixed(1) + '%';
+
+                grid.style.display = 'grid';
+                cmContainer.style.display = 'block';
+
+                // Render Confusion Matrix
+                renderConfusionMatrix(data.confusion_matrix, data.classes);
+
+            } catch (error) {
+                console.error(error);
+                alert('Failed to load metrics.');
+            } finally {
+                btn.textContent = "Load Metrics";
+                btn.disabled = false;
+            }
+        }
+
+        function renderConfusionMatrix(matrix, classes) {
+            const table = document.getElementById('cmTable');
+            table.innerHTML = '';
+
+            // Header Row (Predicted Labels)
+            const thead = document.createElement('tr');
+            thead.innerHTML = '<th>Actual \\ Predicted</th>';
+            classes.forEach(cls => {
+                thead.innerHTML += `<th>${cls}</th>`;
+            });
+            table.appendChild(thead);
+
+            // Find max value for heatmap scaling
+            const maxVal = Math.max(...matrix.flat());
+
+            // Rows (Actual Labels)
+            matrix.forEach((row, i) => {
+                const tr = document.createElement('tr');
+                // Row Label
+                tr.innerHTML = `<th>${classes[i]}</th>`;
+
+                row.forEach(val => {
+                    const td = document.createElement('td');
+                    td.textContent = val;
+                    // Heatmap coloring
+                    const intensity = val / maxVal;
+                    // Use primary color with opacity
+                    td.style.backgroundColor = `rgba(99, 102, 241, ${intensity * 0.8})`; // Indigo base
+                    // Ensure text contrast
+                    if (intensity > 0.6) td.style.color = 'white';
+                    tr.appendChild(td);
+                });
+                table.appendChild(tr);
+            });
+        }
+
+        // Update threshold value display
+        document.getElementById('thresholdInput').addEventListener('input', function (e) {
+            document.getElementById('thresholdValue').textContent = e.target.value;
+        });
+
+        // Allow Enter key to submit
+        document.getElementById('nameInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                predict();
+            }
+        });
+    </script>
+</body>
+
+</html>
